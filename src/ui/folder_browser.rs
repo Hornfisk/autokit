@@ -2,7 +2,6 @@
 //!
 //! Works identically in standalone and plugin contexts (no OS file dialog needed).
 
-use nih_plug_egui::egui;
 use std::path::{Path, PathBuf};
 
 use crate::ui::theme;

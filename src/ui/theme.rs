@@ -1,5 +1,4 @@
 use crate::engine::kit::SampleCategory;
-use nih_plug_egui::egui;
 use std::sync::Arc;
 
 /// Color as [R, G, B] u8 values.
@@ -94,6 +93,23 @@ pub const STRIP_WIDTH: f32 = 3.0;
 pub const TAG_WIDTH: f32 = 46.0;
 /// Width of M/S/L control buttons column.
 pub const CONTROLS_WIDTH: f32 = 45.0;
+
+/// Fade a color by `factor` (0.0 = invisible, 1.0 = unchanged).
+///
+/// Same arithmetic as `Color32::linear_multiply` in egui 0.31. Newer egui versions
+/// premultiply alpha in gamma space, which makes faded colors visibly darker.
+pub fn fade(color: egui::Color32, factor: f32) -> egui::Color32 {
+    use egui::ecolor::{gamma_u8_from_linear_f32, linear_f32_from_gamma_u8};
+    let [r, g, b, a] = color.to_array();
+    let channel = |c: u8| gamma_u8_from_linear_f32(linear_f32_from_gamma_u8(c) * factor);
+    egui::Color32::from_rgba_premultiplied(
+        channel(r),
+        channel(g),
+        channel(b),
+        (a as f32 * factor).round() as u8,
+    )
+}
+
 /// Linearly interpolate a color toward white by `factor` (0.0 = original, 1.0 = white).
 pub fn brighten(color: egui::Color32, factor: f32) -> egui::Color32 {
     let [r, g, b, a] = color.to_array();
@@ -145,7 +161,24 @@ pub fn tip(response: egui::Response, text: &str, on: bool) -> egui::Response {
 
 /// Configure the egui visual style for Autokit's dark theme.
 pub fn setup_style(ctx: &egui::Context) {
-    let mut style = (*ctx.style()).clone();
+    // egui keeps one style per theme. Autokit only has a dark one.
+    ctx.set_theme(egui::Theme::Dark);
+    let mut style = (*ctx.style_of(egui::Theme::Dark)).clone();
+
+    // The layout is tuned to these egui 0.31 defaults, which later versions
+    // enlarged. With the new ones the toolbar and pad rows overflow the window.
+    style.spacing.button_padding = egui::vec2(4.0, 1.0);
+    style.spacing.interact_size.y = 18.0;
+    for (text_style, size) in [
+        (egui::TextStyle::Body, 12.5),
+        (egui::TextStyle::Button, 12.5),
+        (egui::TextStyle::Monospace, 12.0),
+    ] {
+        if let Some(font) = style.text_styles.get_mut(&text_style) {
+            font.size = size;
+        }
+    }
+
     let visuals = &mut style.visuals;
 
     visuals.dark_mode = true;
@@ -166,5 +199,5 @@ pub fn setup_style(ctx: &egui::Context) {
 
     visuals.selection.bg_fill = ACCENT;
 
-    ctx.set_style(style);
+    ctx.set_style_of(egui::Theme::Dark, style);
 }

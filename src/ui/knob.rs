@@ -1,5 +1,3 @@
-use nih_plug_egui::egui;
-
 /// Response from a knob interaction.
 pub struct KnobResponse {
     /// The new value after dragging, if changed.

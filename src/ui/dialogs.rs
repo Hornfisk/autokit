@@ -1,4 +1,3 @@
-use nih_plug_egui::egui;
 use std::path::PathBuf;
 
 use crate::ui::folder_browser::{self, FolderBrowser};

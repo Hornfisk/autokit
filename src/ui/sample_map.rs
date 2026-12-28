@@ -82,7 +82,6 @@ fn map_position(f: &AudioFeatures, cat: SampleCategory) -> (f32, f32) {
 use crate::analysis::library::SampleLibrary;
 use crate::engine::kit::NUM_PADS;
 use crate::ui::theme;
-use nih_plug_egui::egui;
 
 /// Build map points from the full sample library.
 /// Call once when library scan completes; cache the result in EditorState.
@@ -589,7 +588,7 @@ pub fn draw_popup(
 
     let mut action = MapAction::None;
 
-    egui::Area::new(egui::Id::new("map_popup"))
+    egui::Area::new(egui::Id::unique("map_popup"))
         .fixed_pos(pos)
         .constrain(false)
         .show(ctx, |ui| {
