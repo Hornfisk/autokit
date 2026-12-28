@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use nih_plug::util::permit_alloc;
+use nice_plug::util::permit_alloc;
 
 use crate::engine::kit::DrumKit;
 

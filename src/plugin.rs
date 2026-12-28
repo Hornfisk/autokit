@@ -1,6 +1,7 @@
-use nih_plug::prelude::*;
-use nih_plug::util::permit_alloc;
-use nih_plug_egui::EguiState;
+use nice_plug::midi::{Channel, Key, VoiceID};
+use nice_plug::prelude::*;
+use nice_plug::util::permit_alloc;
+use nice_plug_egui::EguiEditor;
 use parking_lot::Mutex;
 use std::collections::HashSet;
 use std::path::PathBuf;
@@ -14,6 +15,7 @@ use crate::engine::echo_detect::EchoDetector;
 use crate::engine::sampler::{RenderBuses, Trigger, VoicePool};
 use crate::engine::sequencer::Sequencer;
 use crate::logging;
+use crate::ui::editor::{AutokitEditor, EditorWindowState};
 use crate::ui::state::{ScanStatus, SharedState};
 use crate::util::config;
 use crate::util::default_kit;
@@ -47,7 +49,7 @@ fn delay_division_index(v: f32) -> usize {
 #[derive(Params)]
 pub struct AutokitParams {
     #[persist = "editor-state-v2"]
-    pub editor_state: Arc<EguiState>,
+    pub editor_state: EditorWindowState,
 
     /// Serialized kit + pattern state for DAW save/load persistence.
     #[persist = "plugin-state"]
@@ -66,7 +68,7 @@ pub struct AutokitParams {
     pub limiter_on: BoolParam,
 
     // ── Master FX ─────────────────────────────────────────────────────
-    // These use nih-plug's built-in smoothing for DAW-side automation
+    // These use nice-plug's built-in smoothing for DAW-side automation
     // writes. The engine-layer `StepSmoother` in `FxBus` on top of that
     // handles musical step-boundary transitions for pattern changes and
     // Volca-style automation playback.
@@ -90,7 +92,7 @@ pub struct AutokitParams {
 impl Default for AutokitParams {
     fn default() -> Self {
         Self {
-            editor_state: EguiState::from_size(1060, 540),
+            editor_state: EditorWindowState::new(1060, 540),
             plugin_state: Arc::new(parking_lot::Mutex::new(String::new())),
             master_volume: FloatParam::new(
                 "Master Volume",
@@ -444,7 +446,7 @@ impl Default for Autokit {
 /// Three-pass flow:
 /// 1. If the library is empty, return without touching pads — preserves the
 ///    bundled-default-kit safety net for fresh installs (see commit 619a6af).
-/// 2. Clear non-locked pads so bundled defaults from `initialize()` can't leak
+/// 2. Clear non-locked pads so bundled defaults from `activate()` can't leak
 ///    through when the user's library lacks samples in a given category.
 /// 3. Fill each pad with a category-matched sample; if that category is empty
 ///    in the library, fall back to any unused sample so pads still play.
@@ -533,7 +535,7 @@ impl Autokit {
     /// Handle a completed library scan — install pre-built state, update status.
     ///
     /// CRITICAL: This runs on the audio thread. It must not perform any disk
-    /// I/O. The scanner thread (see `initialize` and `process`) is responsible
+    /// I/O. The scanner thread (see `activate` and `process`) is responsible
     /// for loading sample audio off-thread; here we only swap pre-built data
     /// into shared state under a brief lock.
     ///
@@ -602,7 +604,7 @@ pub fn install_scan_result(shared: &mut SharedState, result: ScanResult) {
     } else {
         // No persisted state — fall back to a fresh kit picked from the
         // newly built library. If the library is empty, this is a no-op
-        // and the bundled default kit applied during `initialize()` is
+        // and the bundled default kit applied during `activate()` is
         // left intact so the pads stay playable.
         populate_kit_from_library(shared);
     }
@@ -629,21 +631,29 @@ impl Plugin for Autokit {
     const MIDI_OUTPUT: MidiConfig = MidiConfig::Basic;
     const SAMPLE_ACCURATE_AUTOMATION: bool = true;
 
+    type Editor = EguiEditor<AutokitEditor>;
     type SysExMessage = ();
     type BackgroundTask = ();
+
+    /// Install Autokit's own logger. nice-plug asks for it when the library is
+    /// loaded and would otherwise install its default one, which would leave
+    /// `autokit.log` empty.
+    fn setup_logger() -> Option<bool> {
+        Some(logging::init())
+    }
 
     fn params(&self) -> Arc<dyn Params> {
         self.params.clone()
     }
 
-    fn editor(&mut self, _async_executor: AsyncExecutor<Self>) -> Option<Box<dyn Editor>> {
+    fn editor(&mut self, _async_executor: AsyncExecutor<Self>) -> Option<Self::Editor> {
         tracing::info!("editor() called — creating egui editor");
 
         let shared = Arc::clone(&self.shared);
         let params = Arc::clone(&self.params);
 
         let result = crate::ui::editor::create(
-            self.params.editor_state.clone(),
+            self.params.editor_state.egui_state(),
             shared,
             params,
             Arc::clone(&self.trigger_flags),
@@ -657,11 +667,11 @@ impl Plugin for Autokit {
         result
     }
 
-    fn initialize(
+    fn activate(
         &mut self,
         _audio_io_layout: &AudioIOLayout,
         buffer_config: &BufferConfig,
-        _context: &mut impl InitContext<Self>,
+        _context: &mut impl ActivateContext<Self>,
     ) -> bool {
         self.sample_rate = buffer_config.sample_rate;
         self.master_bus.prepare(self.sample_rate);
@@ -676,7 +686,6 @@ impl Plugin for Autokit {
         self.send_dly_l.resize(max_buf, 0.0);
         self.send_dly_r.resize(max_buf, 0.0);
 
-        logging::init();
         tracing::info!(
             "Autokit v{} initialized — sample rate: {}",
             Self::VERSION,
@@ -768,14 +777,14 @@ impl Plugin for Autokit {
 
     /// Flush every piece of carried-over DSP state.
     ///
-    /// nih-plug calls this on transport discontinuities (stop, seek, loop
+    /// nice-plug calls this on transport discontinuities (stop, seek, loop
     /// jump) and when the host wants a clean slate. Without it the compressor
     /// and limiter envelopes, the RMS window, and the delay and reverb tails
     /// all survive across a jump — so seeking back to bar 1 replays the tail
     /// of wherever you just were.
     ///
     /// `prepare()` on both buses recomputes coefficients and zeroes state, so
-    /// it is the right hook for this as well as for `initialize()`.
+    /// it is the right hook for this as well as for `activate()`.
     fn reset(&mut self) {
         self.master_bus.prepare(self.sample_rate);
         self.fx_bus.prepare(self.sample_rate);
@@ -1014,18 +1023,21 @@ impl Plugin for Autokit {
                         }
                     };
                     self.echo_detector.record(note);
-                    context.send_event(NoteEvent::NoteOn {
+                    // A host without an event output, or with a full one, makes
+                    // this fail. The pad itself has already been triggered, so
+                    // dropping the outgoing note is all there is to do.
+                    let _ = context.try_send_event(NoteEvent::NoteOn {
                         timing: 0,
-                        voice_id: None,
-                        channel: 9,
-                        note,
+                        voice_id: VoiceID::Wildcard,
+                        channel: Channel::Number(9),
+                        key: Key::Number(note),
                         velocity,
                     });
-                    context.send_event(NoteEvent::NoteOff {
+                    let _ = context.try_send_event(NoteEvent::NoteOff {
                         timing: 1,
-                        voice_id: None,
-                        channel: 9,
-                        note,
+                        voice_id: VoiceID::Wildcard,
+                        channel: Channel::Number(9),
+                        key: Key::Number(note),
                         velocity: 0.0,
                     });
                 }
@@ -1034,7 +1046,11 @@ impl Plugin for Autokit {
             // --- Now process incoming MIDI — echoed notes will be suppressed ---
             while let Some(event) = context.next_event() {
                 match event {
-                    NoteEvent::NoteOn { note, velocity, .. } => {
+                    NoteEvent::NoteOn {
+                        key: Key::Number(note),
+                        velocity,
+                        ..
+                    } => {
                         if let Some(pad_idx) = shared.kit.pad_for_note(note) {
                             if !self.echo_detector.check(note) {
                                 let (lr, ld, lf) = shared
@@ -1306,7 +1322,7 @@ impl Plugin for Autokit {
             } = buses;
 
             // Per-sample master loop: sum the four buses through FX + mastering.
-            // nih-plug's built-in smoothers ramp params within each buffer,
+            // nice-plug's built-in smoothers ramp params within each buffer,
             // so DAW automation and GUI knob moves sound continuous.
             let lim_on = self.params.limiter_on.value();
             let tempo_bpm = self.seq_sync.tempo.load(Ordering::Relaxed) as f32 / 10.0;

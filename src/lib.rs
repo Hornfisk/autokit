@@ -11,7 +11,7 @@
 //! compiled the whole crate twice, reported every warning twice, and meant a
 //! new module had to be added in two places or the two builds would drift.
 
-use nih_plug::prelude::*;
+use nice_plug::prelude::*;
 
 pub mod logging;
 pub mod plugin;
@@ -56,5 +56,5 @@ pub mod util {
     pub mod storage;
 }
 
-nih_export_vst3!(plugin::Autokit);
-nih_export_clap!(plugin::Autokit);
+nice_export_vst3!(plugin::Autokit);
+nice_export_clap!(plugin::Autokit);
