@@ -8,13 +8,13 @@ use autokit::plugin::Autokit;
 fn main() {
     install_panic_logger();
     let args = build_args();
-    nih_plug::wrapper::standalone::nih_export_standalone_with_args::<Autokit, _>(args);
+    nice_plug::wrapper::standalone::nice_export_standalone_with_args::<Autokit, _>(args);
 }
 
 /// Chain a tracing logger in front of the default panic hook so that a
 /// panic on the JACK audio thread leaves a breadcrumb in
 /// `~/.local/share/autokit/autokit.log` instead of vanishing silently.
-/// nih-plug's JACK backend does not wrap the process callback in
+/// nice-plug's JACK backend does not wrap the process callback in
 /// `catch_unwind`, so without this any panic there kills the callback
 /// thread and leaves PipeWire holding a zombie client — recovery
 /// requires restarting the audio server.
@@ -36,16 +36,18 @@ fn install_panic_logger() {
     }));
 }
 
-/// Build the CLI args to pass to nih-plug's standalone runner.
+/// Build the CLI args to pass to nice-plug's standalone runner.
 ///
 /// Two things happen here:
 ///
 /// 1. On Windows, WASAPI shared mode delivers buffers in the audio device's
 ///    native period (observed: 1056–1266 samples on Windows 11), which
-///    exceeds nih-plug's default of 512. CPAL panics on any mismatch, so we
-///    inject `--period-size 2048` unless the user already passed it.
+///    exceeds the default period size of 512. nih-plug panicked on any
+///    mismatch, so we inject `--period-size 2048` unless the user already
+///    passed it. nice-plug splits oversized buffers instead, but the larger
+///    period is kept until that has been tried on Windows.
 ///
-/// 2. nih-plug's standalone wrapper never auto-picks a MIDI input port —
+/// 2. nice-plug's standalone wrapper never auto-picks a MIDI input port —
 ///    without `--midi-input <name>` the plugin receives no MIDI at all. We
 ///    enumerate available input ports and inject the first reasonable one
 ///    (skipping ALSA's "Midi Through" stub on Linux) so external controllers
@@ -53,7 +55,7 @@ fn install_panic_logger() {
 fn build_args() -> Vec<String> {
     let mut args: Vec<String> = std::env::args().collect();
 
-    // nih-plug standalone defaults to 48000 Hz, but the DJControl Inpulse 500
+    // nice-plug standalone defaults to 48000 Hz, but the DJControl Inpulse 500
     // only supports 44100. Running at 48000 forces PipeWire to resample every
     // buffer, causing audible artifacts. Default to 44100 on all platforms.
     if !args.iter().any(|a| a == "--sample-rate") {
