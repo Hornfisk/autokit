@@ -173,7 +173,7 @@ SmartScreen uses a reputation system. New or low-download executables from unkno
 
 ### Prerequisites
 
-**Rust** (stable, 1.75+):
+**Rust** (stable, 1.88+):
 
 ```bash
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
@@ -237,7 +237,7 @@ Run `./install.sh` (Linux/macOS) or `install.bat` (Windows) to copy plugins to s
 ## Known limitations
 
 - Sample library path defaults to `~/Music/Samples` but can be changed via the setup dialog.
-- No Audio Unit (AU) support (nih-plug limitation).
+- No Audio Unit (AU) support (nice-plug limitation).
 - Window is not dynamically resizable (egui-baseview limitation).
 
 ## Upgrading to 0.5.5
@@ -253,7 +253,7 @@ VST3 projects are not affected: the VST3 class ID is unchanged.
 
 ## Dependencies
 
-Built with [nih-plug](https://github.com/robbert-vdh/nih-plug) (plugin framework), [egui](https://github.com/emilk/egui) (GUI), [symphonia](https://github.com/pdeljanov/symphonia) (audio decoding), and [realfft](https://crates.io/crates/realfft) (spectral analysis). See `Cargo.toml` for the full list.
+Built with [nice-plug](https://codeberg.org/RustAudio/nice-plug) (plugin framework), [egui](https://github.com/emilk/egui) (GUI), [symphonia](https://github.com/pdeljanov/symphonia) (audio decoding), and [realfft](https://crates.io/crates/realfft) (spectral analysis). See `Cargo.toml` for the full list.
 
 ## License
 

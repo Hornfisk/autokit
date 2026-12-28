@@ -6,6 +6,18 @@ All notable changes to Autokit are documented here.
 
 A correctness and robustness pass over the whole codebase. No new features.
 
+### Changed
+
+- **Moved from nih-plug to nice-plug**, a fork of it, and from egui 0.31 to
+  0.37. Plugin IDs, parameter IDs and saved state are unchanged.
+  Building from source now needs Rust 1.88 or newer.
+
+### Fixed — CLAP editor
+
+- **The CLAP editor did not open in hosts that check whether `show()`
+  succeeded**, such as Transit. nih-plug always reported failure
+  ([#4](https://github.com/Hornfisk/autokit/issues/4)).
+
 ### Fixed — crashes
 
 - **Corrupt or hand-edited pattern data could panic the audio thread.** A
