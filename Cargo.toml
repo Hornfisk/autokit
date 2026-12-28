@@ -5,6 +5,7 @@ members = ["xtask"]
 name = "autokit"
 version = "0.5.5"
 edition = "2021"
+rust-version = "1.88"
 license = "GPL-3.0-or-later"
 description = "Sample-based drum machine plugin with spectral analysis"
 
@@ -20,12 +21,17 @@ default = []
 # Opt-in audio-thread alloc assertion. Enabled for tests / CI, disabled
 # by default for release builds — a stray alloc should glitch one buffer,
 # not panic the JACK callback and wedge the user's PipeWire graph.
-strict-alloc-asserts = ["nih_plug/assert_process_allocs"]
+strict-alloc-asserts = ["nice-plug/assert_process_allocs"]
 
 [dependencies]
 # Plugin framework
-nih_plug = { git = "https://github.com/robbert-vdh/nih-plug", features = ["standalone"] }
-nih_plug_egui = { git = "https://github.com/robbert-vdh/nih-plug" }
+# `unsafe_flush_denormals` keeps flush-to-zero enabled while processing. nih-plug
+# always did this; nice-plug makes it opt-in. Without it the reverb, delay and
+# filter tails decay into denormals and the CPU load climbs after every hit.
+nice-plug = { version = "0.4.2", features = ["standalone", "unsafe_flush_denormals"] }
+nice-plug-egui = "0.6.0"
+# Must match the egui version used by nice-plug-egui.
+egui = { version = "0.37", default-features = false }
 
 # Audio
 symphonia = { version = "0.5", features = ["wav", "flac", "ogg", "vorbis", "pcm"] }
@@ -34,7 +40,7 @@ rubato = "0.16"
 # Real-time safety
 basedrop = "0.1"
 rtrb = "0.3"
-# assert_no_alloc provided by nih-plug's forked version — use nih_plug::util::permit_alloc
+# assert_no_alloc is provided by nice-plug — use nice_plug::util::permit_alloc
 
 # IPC & concurrency
 crossbeam-channel = "0.5"
@@ -56,8 +62,8 @@ rand = "0.9"
 walkdir = "2"
 rfd = "0.14"
 # Used only by the standalone binary to auto-select a MIDI input port.
-# Pin to the same major as nih-plug's vendored copy to share the compile.
-midir = "0.9"
+# Pin to the same major as nice-plug's copy to share the compile.
+midir = "0.11"
 
 [target.'cfg(windows)'.build-dependencies]
 winres = "0.1"
