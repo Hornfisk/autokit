@@ -3,7 +3,6 @@ use crate::engine::sequencer::{ConditionTrig, NUM_PATTERNS, NUM_STEPS};
 use crate::ui::knob;
 use crate::ui::theme;
 use egui::{Align2, Color32, FontId, Pos2, Rect, Stroke, Vec2};
-use nih_plug_egui::egui;
 
 /// State held in EditorState for the sequencer view.
 #[derive(Default)]
@@ -244,7 +243,7 @@ pub fn draw_sequencer_view(
                 .allocate_exact_size(Vec2::new(swing_bar_w, bar_h), egui::Sense::click_and_drag());
             let response = response.on_hover_cursor(egui::CursorIcon::ResizeHorizontal);
 
-            let swing_id = egui::Id::new("swing_bar_dbl");
+            let swing_id = egui::Id::unique("swing_bar_dbl");
             let pointer_pressed = ui.input(|i| {
                 i.events.iter().any(|e| {
                     matches!(
@@ -292,7 +291,7 @@ pub fn draw_sequencer_view(
                 let fill_w = swing_val * rect.width();
                 if fill_w > 0.5 {
                     let fill_rect = Rect::from_min_size(rect.min, Vec2::new(fill_w, rect.height()));
-                    painter.rect_filled(fill_rect, rounding, theme::ACCENT.linear_multiply(0.4));
+                    painter.rect_filled(fill_rect, rounding, theme::fade(theme::ACCENT, 0.4));
                 }
                 let text = format!("{}%", (swing_val * 100.0).round() as u8);
                 let text_color = if active {
@@ -485,14 +484,14 @@ fn draw_grid(
             ui.spacing_mut().item_spacing.x = 0.0;
 
             // Color strip (3px) — matches pads view
-            let strip_color = if is_muted { cat_color.linear_multiply(0.3) } else { cat_color };
+            let strip_color = if is_muted { theme::fade(cat_color, 0.3) } else { cat_color };
             let (strip_rect, _) = ui.allocate_exact_size(Vec2::new(3.0, row_height), egui::Sense::hover());
             ui.painter().rect_filled(strip_rect, egui::CornerRadius::ZERO, strip_color);
 
             ui.add_space(8.0);
 
             // Category tag badge (double-click to reset lane) — matches pads view exactly
-            let tag_color = if is_muted { cat_color.linear_multiply(0.3) } else { cat_color };
+            let tag_color = if is_muted { theme::fade(cat_color, 0.3) } else { cat_color };
             let tag_size = Vec2::new(46.0, 16.0);
             let label_resp = ui.allocate_ui(Vec2::new(46.0, row_height), |ui| {
                 ui.centered_and_justified(|ui| {
@@ -511,7 +510,7 @@ fn draw_grid(
                 })
             });
             let label_rect = label_resp.response.rect;
-            let label_interact = ui.interact(label_rect, egui::Id::new(("lane_label_dblclick", lane_idx)), egui::Sense::click());
+            let label_interact = ui.interact(label_rect, egui::Id::unique(("lane_label_dblclick", lane_idx)), egui::Sense::click());
             if label_interact.double_clicked() {
                 actions.push(SeqAction::ResetLane { lane: lane_idx });
             }
@@ -525,7 +524,7 @@ fn draw_grid(
                     ui.centered_and_justified(|ui| {
                         knob::knob_inline(
                             ui,
-                            egui::Id::new(("seq_lvl", lane_idx)),
+                            egui::Id::unique(("seq_lvl", lane_idx)),
                             &mut vol,
                             0.0, 1.0, 1.0,
                             "Lane volume",
@@ -581,8 +580,7 @@ fn draw_grid(
             }
 
             // Step cells
-            for step_idx in 0..NUM_STEPS {
-                let step = &lane.steps[step_idx];
+            for (step_idx, step) in lane.steps.iter().enumerate() {
                 let is_beat = step_idx % 4 == 0;
                 let is_playhead = step_idx == display.current_step && display.playing;
                 let is_selected = view_state.selected == Some((lane_idx, step_idx));
@@ -597,7 +595,7 @@ fn draw_grid(
 
                 // Background
                 let bg = if is_beat { theme::STEP_BG_BEAT } else { theme::STEP_BG };
-                let bg = if is_muted { bg.linear_multiply(0.3) } else { bg };
+                let bg = if is_muted { theme::fade(bg, 0.3) } else { bg };
                 ui.painter().rect_filled(rect, 3.0, bg);
 
                 // Active step fill — velocity controls brightness/saturation
@@ -611,9 +609,9 @@ fn draw_grid(
                     // Velocity dims the color: low vel = dark/desaturated, high vel = full color
                     let fill_alpha = 0.15 + vel * 0.85;
                     let fill_color = if step.condition != ConditionTrig::Always {
-                        cat_color.linear_multiply(fill_alpha * 0.35)
+                        theme::fade(cat_color, fill_alpha * 0.35)
                     } else {
-                        cat_color.linear_multiply(fill_alpha)
+                        theme::fade(cat_color, fill_alpha)
                     };
                     ui.painter().rect_filled(inner, 2.0, fill_color);
                 }
@@ -680,7 +678,7 @@ fn draw_grid(
                     ui.painter().rect_stroke(
                         rect,
                         3.0,
-                        Stroke::new(1.0, red.linear_multiply(0.5)),
+                        Stroke::new(1.0, theme::fade(red, 0.5)),
                         egui::StrokeKind::Inside,
                     );
                 } else if step.enabled {
@@ -688,7 +686,7 @@ fn draw_grid(
                     ui.painter().rect_stroke(
                         rect,
                         3.0,
-                        Stroke::new(1.0, green.linear_multiply(0.35)),
+                        Stroke::new(1.0, theme::fade(green, 0.35)),
                         egui::StrokeKind::Inside,
                     );
                 } else {
@@ -744,7 +742,7 @@ fn draw_grid(
                     ui.centered_and_justified(|ui| {
                         knob::knob_inline(
                             ui,
-                            egui::Id::new(("seq_send_rvb", lane_idx)),
+                            egui::Id::unique(("seq_send_rvb", lane_idx)),
                             &mut rvb,
                             0.0, 1.0, 0.0,
                             "Reverb send — drag up to send this lane to master reverb",
@@ -765,7 +763,7 @@ fn draw_grid(
                     ui.centered_and_justified(|ui| {
                         knob::knob_inline(
                             ui,
-                            egui::Id::new(("seq_send_dly", lane_idx)),
+                            egui::Id::unique(("seq_send_dly", lane_idx)),
                             &mut dly,
                             0.0, 1.0, 0.0,
                             "Delay send — drag up to send this lane to master delay",
@@ -952,7 +950,7 @@ fn draw_param_controls(
     let mut st = lane.start;
     let st_resp = knob::knob(
         ui,
-        egui::Id::new(("seq_start", lane_idx)),
+        egui::Id::unique(("seq_start", lane_idx)),
         &mut st,
         0.0,
         0.99,
@@ -979,7 +977,7 @@ fn draw_param_controls(
     let mut en = lane.end;
     let en_resp = knob::knob(
         ui,
-        egui::Id::new(("seq_end", lane_idx)),
+        egui::Id::unique(("seq_end", lane_idx)),
         &mut en,
         0.01,
         1.0,
@@ -1015,7 +1013,7 @@ fn draw_param_controls(
     let mut vel = step.velocity;
     let vel_resp = knob::knob(
         ui,
-        egui::Id::new(("seq_vel", lane_idx, step_idx)),
+        egui::Id::unique(("seq_vel", lane_idx, step_idx)),
         &mut vel,
         0.0,
         1.0,
@@ -1049,7 +1047,7 @@ fn draw_param_controls(
     };
     let pan_resp = knob::knob(
         ui,
-        egui::Id::new(("seq_pan", lane_idx, step_idx)),
+        egui::Id::unique(("seq_pan", lane_idx, step_idx)),
         &mut pan,
         -1.0,
         1.0,
@@ -1091,7 +1089,7 @@ fn draw_param_controls(
     };
     let pitch_resp = knob::knob(
         ui,
-        egui::Id::new(("seq_pitch", lane_idx, step_idx)),
+        egui::Id::unique(("seq_pitch", lane_idx, step_idx)),
         &mut pitch,
         -24.0,
         24.0,
@@ -1126,7 +1124,7 @@ fn draw_param_controls(
     let mut prob = step.probability;
     let prob_resp = knob::knob(
         ui,
-        egui::Id::new(("seq_prob", lane_idx, step_idx)),
+        egui::Id::unique(("seq_prob", lane_idx, step_idx)),
         &mut prob,
         0.0,
         1.0,
@@ -1223,7 +1221,7 @@ fn draw_param_controls(
     };
     let rvb_resp = knob::knob(
         ui,
-        egui::Id::new(("seq_rvb_lock", lane_idx, step_idx)),
+        egui::Id::unique(("seq_rvb_lock", lane_idx, step_idx)),
         &mut rvb,
         0.0,
         1.0,
@@ -1256,7 +1254,7 @@ fn draw_param_controls(
     };
     let dly_resp = knob::knob(
         ui,
-        egui::Id::new(("seq_dly_lock", lane_idx, step_idx)),
+        egui::Id::unique(("seq_dly_lock", lane_idx, step_idx)),
         &mut dly,
         0.0,
         1.0,

@@ -3,6 +3,7 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::sync::Once;
 
+use tracing_subscriber::filter::{LevelFilter, Targets};
 use tracing_subscriber::fmt;
 use tracing_subscriber::prelude::*;
 use tracing_subscriber::EnvFilter;
@@ -23,7 +24,10 @@ fn log_dir() -> PathBuf {
 /// Initialize the ring-buffer logger.
 /// Writes to ~/.local/share/autokit/autokit.log
 /// Safe to call multiple times — only initializes once.
-pub fn init() {
+///
+/// Returns whether this call installed the logger.
+pub fn init() -> bool {
+    let mut installed = false;
     INIT.call_once(|| {
         let dir = log_dir();
         if let Err(e) = fs::create_dir_all(&dir) {
@@ -63,9 +67,9 @@ pub fn init() {
 
         let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| {
             if cfg!(debug_assertions) {
-                EnvFilter::new("autokit=debug,autokit_standalone=debug")
+                EnvFilter::new("autokit=debug,autokit_standalone=debug,panic=error")
             } else {
-                EnvFilter::new("autokit=info,autokit_standalone=info")
+                EnvFilter::new("autokit=info,autokit_standalone=info,panic=error")
             }
         });
 
@@ -82,13 +86,32 @@ pub fn init() {
             .with_ansi(false)
             .with_target(true)
             .with_thread_ids(true)
-            .with_level(true);
+            .with_level(true)
+            .with_filter(filter);
 
-        let subscriber = tracing_subscriber::registry().with(filter).with(file_layer);
+        // nice-plug's own messages (audio backend selection, wrapper errors)
+        // and panics keep going to stderr, separate from Autokit's log.
+        let framework_layer = fmt::layer()
+            .with_writer(std::io::stderr)
+            .with_ansi(false)
+            .without_time()
+            .with_filter(
+                Targets::new()
+                    .with_target("nice_plug", LevelFilter::INFO)
+                    .with_target("nice_plug_core", LevelFilter::INFO)
+                    .with_target("egui_baseview", LevelFilter::WARN)
+                    .with_target("baseview", LevelFilter::WARN)
+                    .with_target("panic", LevelFilter::ERROR),
+            );
 
-        let _ = tracing::subscriber::set_global_default(subscriber);
+        let subscriber = tracing_subscriber::registry()
+            .with(file_layer)
+            .with(framework_layer);
+
+        installed = tracing::subscriber::set_global_default(subscriber).is_ok();
         tracing::info!("Autokit logger initialized — log file: {:?}", log_path);
     });
+    installed
 }
 
 /// Wrapper that just delegates to the inner writer.

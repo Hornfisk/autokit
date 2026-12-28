@@ -2,7 +2,6 @@
 //!
 //! Works identically in standalone and plugin contexts (no OS file dialog needed).
 
-use nih_plug_egui::egui;
 use std::path::{Path, PathBuf};
 
 use crate::ui::theme;
@@ -67,8 +66,7 @@ impl FolderBrowser {
                 self.entries.push(DirEntry { name, path });
             }
         }
-        self.entries
-            .sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+        self.entries.sort_by_key(|e| e.name.to_lowercase());
         self.dirty = false;
     }
 

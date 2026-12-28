@@ -1,7 +1,6 @@
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use nih_plug::prelude::*;
-use nih_plug_egui::egui;
+use nice_plug::prelude::*;
 
 use crate::plugin::{AutokitParams, SequencerSync};
 use crate::ui::editor::ViewMode;
@@ -259,7 +258,7 @@ pub fn draw_toolbar_snapshot(ui: &mut egui::Ui, view: &ToolbarView<'_>) -> Toolb
                     knob_column(ui, "VOL", |ui| {
                         let mut gain_db = util::gain_to_db(params.master_volume.unmodulated_plain_value());
                         let resp = crate::ui::knob::knob_inline(
-                            ui, egui::Id::new("master_vol_knob"),
+                            ui, egui::Id::unique("master_vol_knob"),
                             &mut gain_db, -60.0, 6.0, 0.0,
                             "Master volume (dB). Double-click to reset",
                             |v| format!("{v:.1}"),
@@ -311,7 +310,7 @@ pub fn draw_toolbar_snapshot(ui: &mut egui::Ui, view: &ToolbarView<'_>) -> Toolb
                     knob_column(ui, "DRV", |ui| {
                         let mut drive = params.comp_drive.unmodulated_plain_value();
                         let resp = crate::ui::knob::knob_inline(
-                            ui, egui::Id::new("comp_drive_knob"),
+                            ui, egui::Id::unique("comp_drive_knob"),
                             &mut drive, 0.0, 1.0, 0.0,
                             "Saturation drive. Double-click to reset",
                             |v| format!("{:.0}%", v * 100.0),
@@ -329,7 +328,7 @@ pub fn draw_toolbar_snapshot(ui: &mut egui::Ui, view: &ToolbarView<'_>) -> Toolb
                     knob_column(ui, "CMP", |ui| {
                         let mut thr = params.comp_threshold.unmodulated_plain_value();
                         let resp = crate::ui::knob::knob_inline(
-                            ui, egui::Id::new("comp_threshold_knob"),
+                            ui, egui::Id::unique("comp_threshold_knob"),
                             &mut thr, -40.0, 0.0, -12.0,
                             "Master compressor threshold (dB). Double-click to reset",
                             |v| format!("{:.0}", v),
@@ -351,7 +350,7 @@ pub fn draw_toolbar_snapshot(ui: &mut egui::Ui, view: &ToolbarView<'_>) -> Toolb
                     knob_column(ui, "DJF", |ui| {
                         let mut dj = params.dj_filter.unmodulated_plain_value();
                         let resp = crate::ui::knob::knob_inline(
-                            ui, egui::Id::new("dj_filter_knob"),
+                            ui, egui::Id::unique("dj_filter_knob"),
                             &mut dj, -1.0, 1.0, 0.0,
                             "DJ filter. Left = lowpass kill, right = highpass kill, center = off. Double-click to reset",
                             |v| if v.abs() < 0.01 { "OFF".to_string() }
@@ -372,7 +371,7 @@ pub fn draw_toolbar_snapshot(ui: &mut egui::Ui, view: &ToolbarView<'_>) -> Toolb
                     knob_column(ui, "DLT", |ui| {
                         let mut dt = params.delay_time.unmodulated_plain_value();
                         let resp = crate::ui::knob::knob_inline(
-                            ui, egui::Id::new("delay_time_knob"),
+                            ui, egui::Id::unique("delay_time_knob"),
                             &mut dt, 0.0, 1.0, 0.5,
                             "Delay time. Snaps to 1/32, 1/16, 1/8, 1/4 note. Double-click to reset",
                             |v| match (v * 3.0).round() as i32 {
@@ -395,7 +394,7 @@ pub fn draw_toolbar_snapshot(ui: &mut egui::Ui, view: &ToolbarView<'_>) -> Toolb
                     knob_column(ui, "DLY", |ui| {
                         let mut dm = params.delay_mix.unmodulated_plain_value();
                         let resp = crate::ui::knob::knob_inline(
-                            ui, egui::Id::new("delay_mix_knob"),
+                            ui, egui::Id::unique("delay_mix_knob"),
                             &mut dm, 0.0, 1.0, 0.0,
                             "Delay return level. Double-click to reset",
                             |v| format!("{:.0}%", v * 100.0),
@@ -414,7 +413,7 @@ pub fn draw_toolbar_snapshot(ui: &mut egui::Ui, view: &ToolbarView<'_>) -> Toolb
                     knob_column(ui, "RVB", |ui| {
                         let mut rv = params.reverb_mix.unmodulated_plain_value();
                         let resp = crate::ui::knob::knob_inline(
-                            ui, egui::Id::new("reverb_mix_knob"),
+                            ui, egui::Id::unique("reverb_mix_knob"),
                             &mut rv, 0.0, 1.0, 0.0,
                             "Reverb return level. Double-click to reset",
                             |v| format!("{:.0}%", v * 100.0),

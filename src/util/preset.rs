@@ -116,7 +116,7 @@ pub fn list_presets() -> Vec<(String, PathBuf)> {
         }
     }
 
-    presets.sort_by(|a, b| a.0.to_lowercase().cmp(&b.0.to_lowercase()));
+    presets.sort_by_key(|p| p.0.to_lowercase());
     presets
 }
 
@@ -176,7 +176,7 @@ pub fn list_patterns() -> Vec<(String, PathBuf)> {
         }
     }
 
-    patterns.sort_by(|a, b| a.0.to_lowercase().cmp(&b.0.to_lowercase()));
+    patterns.sort_by_key(|p| p.0.to_lowercase());
     patterns
 }
 

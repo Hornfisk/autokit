@@ -1,4 +1,4 @@
-use nih_plug::util;
+use nice_plug::util;
 
 const RATIO: f32 = 4.0;
 const LIMITER_CEILING_DB: f32 = -0.3;

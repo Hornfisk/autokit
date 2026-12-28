@@ -1,5 +1,3 @@
-use nih_plug_egui::egui;
-
 use crate::ui::state::WaveformSummary;
 
 /// Paint a line waveform from a WaveformSummary.
@@ -46,7 +44,7 @@ pub fn paint_waveform(
                     egui::pos2(rect.left() + 4.0, center_y),
                     egui::pos2(rect.right() - 4.0, center_y),
                 ],
-                egui::Stroke::new(0.5, color.linear_multiply(0.2)),
+                egui::Stroke::new(0.5, crate::ui::theme::fade(color, 0.2)),
             );
         }
     }

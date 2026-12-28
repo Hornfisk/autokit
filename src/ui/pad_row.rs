@@ -1,5 +1,3 @@
-use nih_plug_egui::egui;
-
 use crate::engine::kit::SampleCategory;
 use crate::ui::knob;
 use crate::ui::state::WaveformSummary;
@@ -129,7 +127,7 @@ pub fn draw_collapsed_from_snapshot(
                         ui.centered_and_justified(|ui| {
                             crate::ui::knob::knob_inline(
                                 ui,
-                                egui::Id::new(("pad_lvl", _index)),
+                                egui::Id::unique(("pad_lvl", _index)),
                                 &mut vol,
                                 0.0,
                                 1.0,
@@ -230,7 +228,7 @@ pub fn draw_collapsed_from_snapshot(
                             .strong(),
                     )
                     .fill(theme::BG_DETAIL)
-                    .stroke(egui::Stroke::new(1.0, theme::TEXT_DIM.linear_multiply(0.4)))
+                    .stroke(egui::Stroke::new(1.0, theme::fade(theme::TEXT_DIM, 0.4)))
                     .corner_radius(3)
                     .min_size(egui::vec2(22.0, BTN_H)),
                 );
@@ -252,7 +250,7 @@ pub fn draw_collapsed_from_snapshot(
                             .strong(),
                     )
                     .fill(theme::ACCENT_DIM)
-                    .stroke(egui::Stroke::new(1.0, theme::ACCENT.linear_multiply(0.4)))
+                    .stroke(egui::Stroke::new(1.0, theme::fade(theme::ACCENT, 0.4)))
                     .corner_radius(3)
                     .min_size(egui::vec2(DICE_BTN_W, BTN_H)),
                 );
@@ -277,7 +275,7 @@ pub fn draw_collapsed_from_snapshot(
                 let lock_stroke = if locked {
                     egui::Stroke::new(1.0, theme::ACCENT)
                 } else {
-                    egui::Stroke::new(1.0, theme::TEXT_DIM.linear_multiply(0.5))
+                    egui::Stroke::new(1.0, theme::fade(theme::TEXT_DIM, 0.5))
                 };
                 let lock_response = ui.add(
                     egui::Button::new(
@@ -375,7 +373,7 @@ pub fn draw_expanded_from_snapshot(
                     let mut p = pan;
                     let pan_result = knob::knob(
                         ui,
-                        egui::Id::new(("pan", index)),
+                        egui::Id::unique(("pan", index)),
                         &mut p,
                         -1.0,
                         1.0,
@@ -401,7 +399,7 @@ pub fn draw_expanded_from_snapshot(
                     let mut pt = pitch;
                     let pitch_result = knob::knob(
                         ui,
-                        egui::Id::new(("pitch", index)),
+                        egui::Id::unique(("pitch", index)),
                         &mut pt,
                         -24.0,
                         24.0,
@@ -419,7 +417,7 @@ pub fn draw_expanded_from_snapshot(
                     let mut dc = decay;
                     let decay_result = knob::knob(
                         ui,
-                        egui::Id::new(("decay", index)),
+                        egui::Id::unique(("decay", index)),
                         &mut dc,
                         0.01,
                         1.0,
@@ -437,7 +435,7 @@ pub fn draw_expanded_from_snapshot(
                     let mut st = start;
                     let start_result = knob::knob(
                         ui,
-                        egui::Id::new(("start", index)),
+                        egui::Id::unique(("start", index)),
                         &mut st,
                         0.0,
                         0.99,
@@ -455,7 +453,7 @@ pub fn draw_expanded_from_snapshot(
                     let mut en = end;
                     let end_result = knob::knob(
                         ui,
-                        egui::Id::new(("end", index)),
+                        egui::Id::unique(("end", index)),
                         &mut en,
                         0.01,
                         1.0,
