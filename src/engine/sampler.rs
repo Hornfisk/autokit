@@ -497,11 +497,8 @@ mod tests {
         let mut b = Buses::new(12);
         b.render(&mut pool);
 
-        for i in 0..4 {
-            assert_eq!(
-                b.dry_bypass_l[i], 0.0,
-                "sample {i} should be silent (before offset)"
-            );
+        for (i, sample) in b.dry_bypass_l[..4].iter().enumerate() {
+            assert_eq!(*sample, 0.0, "sample {i} should be silent (before offset)");
         }
         assert!(
             (b.dry_bypass_l[4] - CENTRE_GAIN).abs() < 0.001,

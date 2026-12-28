@@ -580,8 +580,7 @@ fn draw_grid(
             }
 
             // Step cells
-            for step_idx in 0..NUM_STEPS {
-                let step = &lane.steps[step_idx];
+            for (step_idx, step) in lane.steps.iter().enumerate() {
                 let is_beat = step_idx % 4 == 0;
                 let is_playhead = step_idx == display.current_step && display.playing;
                 let is_selected = view_state.selected == Some((lane_idx, step_idx));
